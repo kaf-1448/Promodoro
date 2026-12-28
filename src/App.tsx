@@ -53,12 +53,19 @@ import { FocusStudio } from './components/FocusStudio';
 import { TasksView } from './components/TasksView';
 import { AnalyticsView } from './components/AnalyticsView';
 import { HistoryView } from './components/HistoryView';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
-const NAV_ITEMS: Array<{ id: NavView; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: 'focus', label: 'Focus Studio', icon: Clock },
-  { id: 'tasks', label: 'Tasks', icon: CheckSquare },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { id: 'history', label: 'History', icon: History },
+const NAV_ITEMS: Array<{
+  id: NavView;
+  label: string;
+  shortLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'focus', label: 'Focus Studio', shortLabel: 'Focus', icon: Clock },
+  { id: 'tasks', label: 'Tasks', shortLabel: 'Tasks', icon: CheckSquare },
+  { id: 'analytics', label: 'Analytics', shortLabel: 'Analytics', icon: BarChart3 },
+  { id: 'history', label: 'History', shortLabel: 'History', icon: History },
 ];
 
 const VIEW_TITLES: Record<NavView, string> = {
@@ -832,8 +839,9 @@ export default function App() {
         </div>
       </div>
 
-      {/* Account / Cloud Sync Panel */}
+      {/* Account / Cloud Sync & Mobile App Install */}
       <div className="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-3">
+        <PWAInstallButton variant="sidebar" />
         {user ? (
           <div className="space-y-3">
             <div className="min-w-0">
@@ -847,7 +855,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -864,7 +872,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleGoogleSignIn}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Sign In with Google</span>
@@ -898,14 +906,14 @@ export default function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar Contract: Breadcrumb on left, 1-2 controls on right */}
-        <header className="h-14 px-4 sm:px-8 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 sticky top-0 z-30">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Top Bar Contract: Breadcrumb on left, 1-2 controls on right (non-sticky on mobile so fixed bottom nav stays under 15% cap) */}
+        <header className="h-14 px-4 sm:px-8 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 lg:sticky lg:top-0 z-30">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className="lg:hidden p-1.5 -ml-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              aria-label="Open account and menu"
+              className="lg:hidden min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -918,12 +926,13 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton variant="compact" />
             <button
               type="button"
               onClick={() => setDarkMode((prev) => !prev)}
               aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -932,7 +941,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveView('focus')}
-                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
+                className="hidden sm:inline-flex items-center px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
               >
                 {isRunning
                   ? `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')} · Timer`
@@ -942,7 +951,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveView('analytics')}
-                className="px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="hidden sm:inline-flex items-center px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 View Analytics
               </button>
@@ -950,8 +959,8 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Viewport */}
-        <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-8 py-6 sm:py-8">
+        {/* Main Viewport (extra bottom clearance on mobile for fixed thumb tab bar) */}
+        <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-5 pb-24 lg:py-8">
           {statusBanner && (
             <div
               role="status"
@@ -1051,6 +1060,44 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* Mobile Fixed Bottom Thumb Navigation Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
+      >
+        <div className="grid grid-cols-4 h-14">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeView === item.id;
+            const showLiveTime = item.id === 'focus' && isRunning;
+            const labelText = showLiveTime
+              ? `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`
+              : item.shortLabel;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveView(item.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                  active
+                    ? 'text-blue-600 dark:text-blue-400'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <Icon className="w-5 h-5 shrink-0" />
+                <span className={`text-[10px] font-medium tracking-tight leading-none ${showLiveTime ? 'font-mono tabular-nums' : ''}`}>
+                  {labelText}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <OfflineIndicator />
     </div>
   );
 }

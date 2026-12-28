@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User timer preferences, daily focus goal, and automation settings (contains no PII).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID owning these settings."
+        },
+        "focusMinutes": {
+          "type": "number",
+          "description": "Custom focus session length in minutes (1-120)."
+        },
+        "shortBreakMinutes": {
+          "type": "number",
+          "description": "Custom short break length in minutes (1-30)."
+        },
+        "longBreakMinutes": {
+          "type": "number",
+          "description": "Custom long break length in minutes (5-60)."
+        },
+        "cyclesBeforeLongBreak": {
+          "type": "number",
+          "description": "Number of focus intervals before a long break (2-8)."
+        },
+        "dailyGoalMinutes": {
+          "type": "number",
+          "description": "Daily focus goal in minutes (15-720)."
+        },
+        "autoStartBreak": {
+          "type": "boolean",
+          "description": "Automatically start break timer after focus completes."
+        },
+        "autoStartFocus": {
+          "type": "boolean",
+          "description": "Automatically start next focus session after break completes."
+        },
+        "soundOnComplete": {
+          "type": "boolean",
+          "description": "Play synthesized chime when timer phase completes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings document was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "focusMinutes",
+        "shortBreakMinutes",
+        "longBreakMinutes",
+        "cyclesBeforeLongBreak",
+        "dailyGoalMinutes",
+        "autoStartBreak",
+        "autoStartFocus",
+        "soundOnComplete",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TimerPreset": {
+      "title": "TimerPreset",
+      "description": "User-saved custom Pomodoro interval preset.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "focusMinutes": {
+          "type": "number"
+        },
+        "shortBreakMinutes": {
+          "type": "number"
+        },
+        "longBreakMinutes": {
+          "type": "number"
+        },
+        "cyclesBeforeLongBreak": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "focusMinutes",
+        "shortBreakMinutes",
+        "longBreakMinutes",
+        "cyclesBeforeLongBreak",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaskCategory": {
+      "title": "TaskCategory",
+      "description": "User-defined category for organizing tasks and focus time analytics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "color",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FocusTask": {
+      "title": "FocusTask",
+      "description": "Categorized task linked to Pomodoro sessions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "categoryColor": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "estimatedPomodoros": {
+          "type": "number",
+          "description": "Target Pomodoro sessions (0 means unlimited sessions; otherwise 1-10000)."
+        },
+        "completedPomodoros": {
+          "type": "number",
+          "description": "Total completed Pomodoro sessions logged for this task (0-100000)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"]
+        },
+        "startDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10,
+          "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$",
+          "description": "Optional planned start date in YYYY-MM-DD format."
+        },
+        "endDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10,
+          "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$",
+          "description": "Optional target end/due date in YYYY-MM-DD format."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "notes",
+        "categoryId",
+        "categoryName",
+        "categoryColor",
+        "estimatedPomodoros",
+        "completedPomodoros",
+        "status",
+        "startDate",
+        "endDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Immutable completed Pomodoro focus or break session log for daily productivity analytics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["focus", "shortBreak", "longBreak"]
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "plannedMinutes": {
+          "type": "number"
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "taskTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "categoryColor": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "hourOfDay": {
+          "type": "number"
+        },
+        "loggedAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "mode",
+        "durationMinutes",
+        "plannedMinutes",
+        "taskId",
+        "taskTitle",
+        "categoryId",
+        "categoryName",
+        "categoryColor",
+        "dateKey",
+        "hourOfDay",
+        "loggedAtMs",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserSettings"
+      },
+      "description": "Root owner settings document (no PII) anchoring user subcollections."
+    },
+    "/users/{userId}/presets/{presetId}": {
+      "schema": {
+        "$ref": "#/entities/TimerPreset"
+      },
+      "description": "Custom saved Pomodoro timer interval presets per user."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": {
+        "$ref": "#/entities/TaskCategory"
+      },
+      "description": "Custom task categories for time tracking and analytics."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": {
+        "$ref": "#/entities/FocusTask"
+      },
+      "description": "User tasks linked to categories and Pomodoro progress."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/FocusSession"
+      },
+      "description": "Append-only completed session records powering daily analytics and history."
+    }
+  }
+}

@@ -1,0 +1,432 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidDateKey(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidOptionalDateKey(d) {
+      return d is string && (d == '' || (d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function userRootExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validation Blueprint: UserSettings
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'focusMinutes',
+        'shortBreakMinutes',
+        'longBreakMinutes',
+        'cyclesBeforeLongBreak',
+        'dailyGoalMinutes',
+        'autoStartBreak',
+        'autoStartFocus',
+        'soundOnComplete',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId',
+        'focusMinutes',
+        'shortBreakMinutes',
+        'longBreakMinutes',
+        'cyclesBeforeLongBreak',
+        'dailyGoalMinutes',
+        'autoStartBreak',
+        'autoStartFocus',
+        'soundOnComplete',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      data.ownerId == userId &&
+      data.focusMinutes is int && data.focusMinutes >= 1 && data.focusMinutes <= 120 &&
+      data.shortBreakMinutes is int && data.shortBreakMinutes >= 1 && data.shortBreakMinutes <= 30 &&
+      data.longBreakMinutes is int && data.longBreakMinutes >= 5 && data.longBreakMinutes <= 60 &&
+      data.cyclesBeforeLongBreak is int && data.cyclesBeforeLongBreak >= 2 && data.cyclesBeforeLongBreak <= 8 &&
+      data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 15 && data.dailyGoalMinutes <= 720 &&
+      data.autoStartBreak is bool &&
+      data.autoStartFocus is bool &&
+      data.soundOnComplete is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: TimerPreset
+    function isValidTimerPreset(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'name',
+        'focusMinutes',
+        'shortBreakMinutes',
+        'longBreakMinutes',
+        'cyclesBeforeLongBreak',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId',
+        'name',
+        'focusMinutes',
+        'shortBreakMinutes',
+        'longBreakMinutes',
+        'cyclesBeforeLongBreak',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      data.ownerId == userId &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+      data.focusMinutes is int && data.focusMinutes >= 1 && data.focusMinutes <= 120 &&
+      data.shortBreakMinutes is int && data.shortBreakMinutes >= 1 && data.shortBreakMinutes <= 30 &&
+      data.longBreakMinutes is int && data.longBreakMinutes >= 5 && data.longBreakMinutes <= 60 &&
+      data.cyclesBeforeLongBreak is int && data.cyclesBeforeLongBreak >= 2 && data.cyclesBeforeLongBreak <= 8 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: TaskCategory
+    function isValidTaskCategory(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'name',
+        'color',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId',
+        'name',
+        'color',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      data.ownerId == userId &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+      isValidHexColor(data.color) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: FocusTask
+    function isValidFocusTask(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'title',
+        'notes',
+        'categoryId',
+        'categoryName',
+        'categoryColor',
+        'estimatedPomodoros',
+        'completedPomodoros',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId',
+        'title',
+        'notes',
+        'categoryId',
+        'categoryName',
+        'categoryColor',
+        'estimatedPomodoros',
+        'completedPomodoros',
+        'status',
+        'startDate',
+        'endDate',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      data.ownerId == userId &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.notes is string && data.notes.size() <= 500 &&
+      isValidId(data.categoryId) &&
+      data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 40 &&
+      isValidHexColor(data.categoryColor) &&
+      data.estimatedPomodoros is int && data.estimatedPomodoros >= 0 && data.estimatedPomodoros <= 10000 &&
+      data.completedPomodoros is int && data.completedPomodoros >= 0 && data.completedPomodoros <= 100000 &&
+      data.status is string && data.status.size() <= 16 && (data.status == 'active' || data.status == 'completed') &&
+      (!('startDate' in data) || isValidOptionalDateKey(data.startDate)) &&
+      (!('endDate' in data) || isValidOptionalDateKey(data.endDate)) &&
+      (!('startDate' in data) || !('endDate' in data) || data.startDate == '' || data.endDate == '' || data.endDate >= data.startDate) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: FocusSession
+    function isValidFocusSession(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'mode',
+        'durationMinutes',
+        'plannedMinutes',
+        'taskId',
+        'taskTitle',
+        'categoryId',
+        'categoryName',
+        'categoryColor',
+        'dateKey',
+        'hourOfDay',
+        'loggedAtMs',
+        'createdAt'
+      ]) && data.keys().hasOnly([
+        'ownerId',
+        'mode',
+        'durationMinutes',
+        'plannedMinutes',
+        'taskId',
+        'taskTitle',
+        'categoryId',
+        'categoryName',
+        'categoryColor',
+        'dateKey',
+        'hourOfDay',
+        'loggedAtMs',
+        'createdAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      data.ownerId == userId &&
+      data.mode is string && data.mode.size() <= 16 && (data.mode == 'focus' || data.mode == 'shortBreak' || data.mode == 'longBreak') &&
+      data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 180 &&
+      data.plannedMinutes is int && data.plannedMinutes >= 1 && data.plannedMinutes <= 180 &&
+      data.taskId is string && data.taskId.size() <= 128 && (data.taskId == '' || isValidId(data.taskId)) &&
+      data.taskTitle is string && data.taskTitle.size() <= 160 &&
+      isValidId(data.categoryId) &&
+      data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 40 &&
+      isValidHexColor(data.categoryColor) &&
+      isValidDateKey(data.dateKey) &&
+      data.hourOfDay is int && data.hourOfDay >= 0 && data.hourOfDay <= 23 &&
+      data.loggedAtMs is int && data.loggedAtMs >= 1577836800000 && data.loggedAtMs <= 4102444800000 &&
+      data.createdAt is timestamp;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'focusMinutes',
+          'shortBreakMinutes',
+          'longBreakMinutes',
+          'cyclesBeforeLongBreak',
+          'dailyGoalMinutes',
+          'autoStartBreak',
+          'autoStartFocus',
+          'soundOnComplete',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Subcollection: /users/{userId}/presets/{presetId}
+      match /presets/{presetId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(presetId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(presetId) &&
+          isValidTimerPreset(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          userRootExists(userId);
+        allow update: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(presetId) &&
+          isValidTimerPreset(incoming(), userId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'focusMinutes',
+            'shortBreakMinutes',
+            'longBreakMinutes',
+            'cyclesBeforeLongBreak',
+            'updatedAt'
+          ]) &&
+          userRootExists(userId);
+        allow delete: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(presetId) &&
+          existing().ownerId == request.auth.uid &&
+          userRootExists(userId);
+      }
+
+      // Subcollection: /users/{userId}/categories/{categoryId}
+      match /categories/{categoryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(categoryId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(categoryId) &&
+          isValidTaskCategory(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          userRootExists(userId);
+        allow update: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(categoryId) &&
+          isValidTaskCategory(incoming(), userId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'color',
+            'updatedAt'
+          ]) &&
+          userRootExists(userId);
+        allow delete: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(categoryId) &&
+          existing().ownerId == request.auth.uid &&
+          userRootExists(userId);
+      }
+
+      // Subcollection: /users/{userId}/tasks/{taskId}
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(taskId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(taskId) &&
+          isValidFocusTask(incoming(), userId) &&
+          incoming().keys().hasAll(['startDate', 'endDate']) &&
+          incoming().status == 'active' &&
+          incoming().completedPomodoros == 0 &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          userRootExists(userId);
+        allow update: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(taskId) &&
+          isValidFocusTask(incoming(), userId) &&
+          existing().ownerId == request.auth.uid &&
+          existing().status == 'active' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            // Action: Edit Task Details
+            (incoming().status == 'active' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title',
+                'notes',
+                'categoryId',
+                'categoryName',
+                'categoryColor',
+                'estimatedPomodoros',
+                'startDate',
+                'endDate',
+                'updatedAt'
+              ])) ||
+            // Action: Log Pomodoro Progress
+            (incoming().status == 'active' &&
+              incoming().completedPomodoros == existing().completedPomodoros + 1 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'completedPomodoros',
+                'updatedAt'
+              ])) ||
+            // Action: Complete Task (Terminal State Transition)
+            (incoming().status == 'completed' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'updatedAt'
+              ]))
+          ) &&
+          userRootExists(userId);
+        allow delete: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(taskId) &&
+          existing().ownerId == request.auth.uid &&
+          userRootExists(userId);
+      }
+
+      // Subcollection: /users/{userId}/sessions/{sessionId}
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(sessionId) &&
+          isValidFocusSession(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          userRootExists(userId);
+        // Append-only session history: cannot tamper with logged productivity history
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(sessionId) &&
+          existing().ownerId == request.auth.uid &&
+          userRootExists(userId);
+      }
+    }
+  }
+}

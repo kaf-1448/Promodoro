@@ -1,0 +1,6 @@
+{
+  "name": "Cadence — Focus Timer & Productivity Studio",
+  "description": "Custom Pomodoro timer with procedural ambient soundscapes, task categorization, and daily productivity analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
